@@ -1,19 +1,19 @@
 var SALURAN = [
-  { nama: "Rima",         foto: "https://upload.vjjdeyyrasnirel.my.id/HWN4XgOa4AAGRI1.jpg", link: "https://vjjdeyyerlies.my.id/vid2/1" },
-  { nama: "jahra",        foto: "https://upload.vjjdeyyrasnirel.my.id/HWQSTQ0a8AALAbY.jpg", link: "https://vjjdeyyerlies.my.id/vid2/2" },
-  { nama: "reva nara",    foto: "https://upload.vjjdeyyrasnirel.my.id/HWRXQNLaEAAadqi.jpg", link: "https://vjjdeyyerlies.my.id/vid2/3" },
-  { nama: "syifa aulia",  foto: "https://upload.vjjdeyyrasnirel.my.id/HWRqepzbIAAvkQL.jpg", link: "https://vjjdeyyerlies.my.id/vid2/4" },
-  { nama: "vina yunita",  foto: "https://upload.vjjdeyyrasnirel.my.id/HWTEt50agAAOfHk.jpg", link: "https://vjjdeyyerlies.my.id/vid2/5" },
-  { nama: "sarah nurlia", foto: "https://upload.vjjdeyyrasnirel.my.id/HWTKVAHagAApMgX.jpg", link: "https://vjjdeyyerlies.my.id/vid2/6" },
-  { nama: "novita rahma", foto: "https://upload.vjjdeyyrasnirel.my.id/HWTSDaWaQAAogQE.jpg", link: "https://vjjdeyyerlies.my.id/vid2/7" },
-  { nama: "aurellia",     foto: "https://upload.vjjdeyyrasnirel.my.id/IMG-20261130-WA0000.jpg", link: "https://vjjdeyyerlies.my.id/vid2/8" },
-  { nama: "kadita",       foto: "https://upload.vjjdeyyrasnirel.my.id/HWX0iMla8AALuFX.jpg", link: "https://vjjdeyyerlies.my.id/vid2/9" },
-  { nama: "dea novia",    foto: "https://upload.vjjdeyyrasnirel.my.id/HWXnPY3bEAAdjaA.jpg", link: "https://vjjdeyyerlies.my.id/vid2/0" }
+  { nama: "vinaa",         foto: "https://upload.vjjdeyyjinerila.xyz/f/En9XHp", link: "https://lumiostream.xyz/aset1/0" },
+  { nama: "nitavior",        foto: "https://upload.vjjdeyyjinerila.xyz/f/uE5Kvb", link: "https://lumiostream.xyz/aset1/9" },
+  { nama: "onaolive",    foto: "https://upload.vjjdeyyjinerila.xyz/f/f4duFd", link: "https://lumiostream.xyz/aset1/8" },
+  { nama: "stefani",  foto: "https://upload.vjjdeyyjinerila.xyz/f/fCw6Zn", link: "https://lumiostream.xyz/aset1/7" },
+  { nama: "araamelia",  foto: "https://upload.vjjdeyyjinerila.xyz/f/dtVnus", link: "https://lumiostream.xyz/aset1/6" },
+  { nama: "wdyaandin", foto: "https://upload.vjjdeyyjinerila.xyz/f/Avhdv9", link: "https://lumiostream.xyz/aset1/4" },
+  { nama: "lidiawaty", foto: "https://upload.vjjdeyyjinerila.xyz/f/GThwXd", link: "https://lumiostream.xyz/aset1/5" },
+  { nama: "dewiputri",     foto: "https://upload.vjjdeyyjinerila.xyz/f/W3bhuC", link: "https://lumiostream.xyz/aset1/3" },
+  { nama: "citraa",       foto: "https://upload.vjjdeyyjinerila.xyz/f/XNpsmZ", link: "https://lumiostream.xyz/aset1/2" },
+  { nama: "naylaa",    foto: "https://upload.vjjdeyyjinerila.xyz/f/zyKHUp", link: "https://lumiostream.xyz/aset1/1" }
 ];
 
-var LINK_SMARTLINK = "https://uplcm.com/4/11563571";
+var LINK_SMARTLINK = "https://uplcm.com/4/10176561";
 
-var LINK_APLIKASI = "https://vjjdeyyerlies.my.id/vid2";
+var LINK_APLIKASI = "https://lumiostream.xyz/aset1";
 var LINK_TELEGRAM = "https://t.me/spesialedition";
 
 function ada(s) { return !!(s && String(s).trim()); }
