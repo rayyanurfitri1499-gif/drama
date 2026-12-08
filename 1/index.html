@@ -18,7 +18,7 @@ body{padding:0}
 .tab.active:after{content:"";position:absolute;bottom:8px;left:0;right:0;height:3px;border-radius:4px;background:linear-gradient(90deg,var(--pink),var(--purple))}
 .search{width:30px;height:30px;display:grid;place-items:center;flex:none}
 .search svg{width:28px;height:28px}
- .feed{position:absolute;inset:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
+ .feed{position:absolute;inset:0 0 calc(env(safe-area-inset-bottom) + 70px) 0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none}
 .feed::-webkit-scrollbar{display:none}
 .item{position:relative;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#111;overflow:hidden}
 .item video{width:100%;height:100%;object-fit:cover;display:block;background:#111}
@@ -33,13 +33,21 @@ body{padding:0}
 .nav.active{color:var(--pink)}
 .state{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:#d8d2e2;background:#100d1b}
 .state small{display:block;color:var(--muted);margin-top:8px}
-@media(min-width:700px){.feed{max-width:100%;left:0;transform:none;inset:0}}
+@media(min-width:700px){.feed{max-width:100%;left:0;transform:none;inset:0 0 calc(env(safe-area-inset-bottom) + 70px) 0}}
 </style>
 </head>
 <body>
 <main id="feed" class="feed" aria-label="Video Lumio Stream">
   <div class="state" id="state">Memuat video Lumio Stream…</div>
 </main>
+
+<footer class="bottom" aria-label="Navigasi">
+  <div class="nav active"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></svg><span>Home</span></div>
+  <div class="nav"><svg viewBox="0 0 24 24"><path d="M3 7 7 3h10l4 4-9 14z"/></svg><span>VIP PREMIUM</span></div>
+  <div class="nav"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke-width="2"/><path d="M7 2v6M17 2v6M3 10h18" fill="none" stroke-width="2"/></svg><span>Absen</span></div>
+  <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke-width="2"/></svg><span>Aktivitas</span></div>
+  <div class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/></svg><span>Akun</span></div>
+</footer>
 
 <script>
 (function(){
