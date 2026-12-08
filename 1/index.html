@@ -10,11 +10,11 @@
 :root{--pink:#f044a6;--bg:#090714;--muted:#a9a2b8}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.feed{position:absolute;inset:0 0 calc(env(safe-area-inset-bottom) + 70px);overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scroll-snap-stop:always;scrollbar-width:none;background:#000}
+.feed{position:absolute;top:0;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 70px);height:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scroll-snap-stop:always;scrollbar-width:none;background:#000;scroll-behavior:auto;-webkit-overflow-scrolling:touch}
 .feed::-webkit-scrollbar{display:none}
-.item{position:relative;width:100%;height:100%;min-height:100%;flex:0 0 100%;display:flex;justify-content:center;align-items:center;background:#000;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.item{position:relative;width:100%;height:var(--page-height,100%);min-height:var(--page-height,100%);max-height:var(--page-height,100%);display:flex;justify-content:center;align-items:center;background:#000;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;isolation:isolate}
 .item.checking{visibility:hidden}
-.item video{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;margin:auto;background:#000}
+.item video{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;background:#000;margin:0}
 .play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:68px;height:68px;border:0;border-radius:50%;background:rgba(240,68,166,.92);color:#fff;font-size:29px;display:grid;place-items:center;z-index:3;box-shadow:0 4px 25px #0008}
 .play-btn.hidden{display:none}
 .play-btn:active{transform:translate(-50%,-50%) scale(.92)}
@@ -63,6 +63,8 @@ let refreshing=false;
 let touchStartY=0;
 let touchStartX=0;
 let pulling=false;
+let scrollTimer=null;
+let lastPage=-1;
 
 function shuffle(list){
 for(let i=list.length-1;i>0;i--){
@@ -81,6 +83,17 @@ const s=seconds%60;
 return h>0
 ?[h,m,s].map(v=>String(v).padStart(2,"0")).join(":")
 :[m,s].map(v=>String(v).padStart(2,"0")).join(":");
+}
+
+function setPageHeight(){
+const height=feed.clientHeight;
+if(!height)return;
+const oldHeight=parseFloat(getComputedStyle(feed).getPropertyValue("--page-height"))||height;
+const index=Math.round(feed.scrollTop/oldHeight);
+feed.style.setProperty("--page-height",height+"px");
+if(feed.querySelector(".item")){
+feed.scrollTop=index*height;
+}
 }
 
 function showRefresh(text){
@@ -112,11 +125,8 @@ const play=item.querySelector(".control-play");
 if(!video)return;
 current.textContent=formatTime(video.currentTime);
 duration.textContent=formatTime(video.duration);
-if(Number.isFinite(video.duration)&&video.duration>0){
-seek.value=(video.currentTime/video.duration)*1000;
-}else{
-seek.value=0;
-}
+seek.value=Number.isFinite(video.duration)&&video.duration>0
+?(video.currentTime/video.duration)*1000:0;
 play.textContent=video.paused?"▶":"Ⅱ";
 }
 
@@ -125,6 +135,55 @@ if(!feed.querySelector(".item")){
 state.textContent="Belum ada video yang tersedia.";
 state.style.display="grid";
 }
+}
+
+function loadVideo(item,priority){
+const video=item.querySelector("video");
+if(!video||video.dataset.failed)return;
+
+if(video.dataset.loaded){
+if(priority==="high"&&video.preload!=="auto"){
+video.preload="auto";
+}
+return;
+}
+
+video.dataset.loaded="1";
+video.preload=priority==="high"?"auto":"metadata";
+video.src=video.dataset.src;
+video.load();
+
+const timer=setTimeout(()=>{
+if(!item.dataset.valid){
+retryVideo(item);
+}
+},30000);
+
+item.dataset.timer=timer;
+}
+
+function retryVideo(item){
+const video=item.querySelector("video");
+if(!video||!item.isConnected||item.dataset.valid)return;
+
+let retries=Number(item.dataset.retries||0);
+if(retries>=2){
+video.dataset.failed="1";
+hideInvalid(item);
+return;
+}
+
+retries++;
+item.dataset.retries=String(retries);
+video.dataset.loaded="";
+video.pause();
+video.removeAttribute("src");
+video.load();
+
+setTimeout(()=>{
+if(!item.isConnected||item.dataset.valid)return;
+loadVideo(item,"high");
+},retries*1200);
 }
 
 function hideInvalid(item){
@@ -138,22 +197,22 @@ item.remove();
 checkEmpty();
 }
 
-function loadVideo(item){
-const video=item.querySelector("video");
-if(!video||video.dataset.loaded||video.dataset.failed)return;
-video.dataset.loaded="1";
-video.preload="auto";
-video.src=video.dataset.src;
-video.load();
+function warmVideos(item){
+const items=Array.from(feed.querySelectorAll(".item"));
+const index=items.indexOf(item);
+if(index<0)return;
 
-const timer=setTimeout(()=>{
-if(!item.dataset.valid){
-video.dataset.failed="1";
-hideInvalid(item);
+loadVideo(item,"high");
+
+// Siapkan video berikutnya lebih awal
+if(items[index+1]){
+loadVideo(items[index+1],"high");
 }
-},25000);
 
-item.dataset.timer=timer;
+// Video sebelumnya cukup siapkan metadata
+if(items[index-1]){
+loadVideo(items[index-1],"low");
+}
 }
 
 function activateItem(item){
@@ -162,12 +221,16 @@ if(!video||item.dataset.failed)return;
 
 if(activeItem&&activeItem!==item){
 const oldVideo=activeItem.querySelector("video");
-if(oldVideo)oldVideo.pause();
+if(oldVideo){
+oldVideo.pause();
+oldVideo.muted=true;
+}
 clearTimeout(Number(activeItem.dataset.controlTimer));
 activeItem.classList.remove("controls-visible");
 }
 
 activeItem=item;
+warmVideos(item);
 
 if(!item.dataset.manualPaused){
 playVideo(item,false);
@@ -190,7 +253,7 @@ const video=item.querySelector("video");
 const button=item.querySelector(".play-btn");
 if(!video||item.dataset.failed)return;
 
-loadVideo(item);
+loadVideo(item,"high");
 
 if(userAction){
 soundEnabled=true;
@@ -331,9 +394,8 @@ updateControls(section);
 });
 
 video.addEventListener("error",()=>{
-video.dataset.failed="1";
-clearTimeout(Number(section.dataset.timer));
-hideInvalid(section);
+if(!section.isConnected)return;
+retryVideo(section);
 });
 
 video.addEventListener("play",()=>{
@@ -365,16 +427,23 @@ section.append(video,button,controls);
 return section;
 }
 
-// Persiapkan video sekitar layar agar loading lebih cepat
+// Loading video sekitar area layar
 const loader=new IntersectionObserver(entries=>{
 entries.forEach(entry=>{
 if(entry.isIntersecting){
-loadVideo(entry.target);
+const items=Array.from(feed.querySelectorAll(".item"));
+const index=items.indexOf(entry.target);
+const currentIndex=activeItem
+?items.indexOf(activeItem)
+:Math.round(feed.scrollTop/feed.clientHeight);
+
+const distance=Math.abs(index-currentIndex);
+loadVideo(entry.target,distance<=1?"high":"low");
 }
 });
 },{root:feed,rootMargin:"100% 0px",threshold:0});
 
-// Mengatur satu video aktif pada satu waktu
+// Hanya video yang benar-benar terlihat yang diputar
 const player=new IntersectionObserver(entries=>{
 entries.forEach(entry=>{
 const item=entry.target;
@@ -383,15 +452,13 @@ if(!video||item.dataset.failed)return;
 
 if(entry.isIntersecting&&entry.intersectionRatio>=0.65){
 item.dataset.visible="1";
-loadVideo(item);
-
+loadVideo(item,"high");
 if(item.dataset.valid){
 activateItem(item);
 }
 }else{
 item.dataset.visible="0";
 video.pause();
-
 if(activeItem===item){
 activeItem=null;
 }
@@ -399,12 +466,39 @@ activeItem=null;
 });
 },{root:feed,threshold:[0,0.65,1]});
 
-// Ambil daftar video terbaru
-async function fetchVideos(){
-const response=await fetch(API,{
-cache:"no-store"
-});
+// Koreksi posisi scroll setelah jari dilepas
+function settleScroll(){
+clearTimeout(scrollTimer);
+scrollTimer=setTimeout(()=>{
+const items=Array.from(feed.querySelectorAll(".item"));
+if(!items.length)return;
 
+const height=feed.clientHeight;
+if(!height)return;
+
+const index=Math.max(0,Math.min(items.length-1,Math.round(feed.scrollTop/height)));
+const target=index*height;
+
+if(Math.abs(feed.scrollTop-target)>2){
+feed.scrollTo({top:target,behavior:"smooth"});
+}
+
+if(index!==lastPage){
+lastPage=index;
+warmVideos(items[index]);
+}
+},160);
+}
+
+feed.addEventListener("scroll",settleScroll,{passive:true});
+feed.addEventListener("scrollend",()=>{
+clearTimeout(scrollTimer);
+settleScroll();
+},{passive:true});
+
+// Ambil daftar video
+async function fetchVideos(){
+const response=await fetch(API,{cache:"no-store"});
 if(!response.ok){
 throw new Error("API error: "+response.status);
 }
@@ -422,20 +516,27 @@ throw new Error("Belum ada video yang tersedia.");
 return shuffle(videos);
 }
 
-// Pasang feed baru
+// Pasang daftar video baru
 function replaceFeed(videos){
 if(activeItem){
 const old=activeItem.querySelector("video");
-if(old)old.pause();
+if(old){
+old.pause();
+old.removeAttribute("src");
+old.load();
+}
 }
 
 activeItem=null;
+lastPage=-1;
+clearTimeout(scrollTimer);
 
 feed.querySelectorAll(".item").forEach(item=>{
 clearTimeout(Number(item.dataset.timer));
 clearTimeout(Number(item.dataset.controlTimer));
 loader.unobserve(item);
 player.unobserve(item);
+
 const video=item.querySelector("video");
 if(video){
 video.pause();
@@ -455,20 +556,24 @@ fragment.appendChild(item);
 feed.appendChild(fragment);
 feed.scrollTop=0;
 state.style.display="none";
+setPageHeight();
 
 feed.querySelectorAll(".item").forEach(item=>{
 loader.observe(item);
 player.observe(item);
 });
+
+const first=feed.querySelector(".item");
+if(first){
+loadVideo(first,"high");
+}
 }
 
 // Pull to Refresh
 feed.addEventListener("touchstart",event=>{
 if(refreshing)return;
 if(feed.scrollTop>2)return;
-
-const target=event.target;
-if(target.closest(".controls"))return;
+if(event.target.closest(".controls"))return;
 
 touchStartY=event.touches[0].clientY;
 touchStartX=event.touches[0].clientX;
@@ -511,17 +616,14 @@ pulling=false;
 hideRefresh();
 },{passive:true});
 
-// Refresh daftar dan acak ulang video
+// Refresh daftar dan acak ulang
 async function refreshFeed(){
 if(refreshing)return;
 refreshing=true;
-
 showRefresh("Memuat video baru…");
 
 try{
 const videos=await fetchVideos();
-
-// Hindari video pertama yang sama jika tersedia pilihan lain
 const oldFirst=feed.querySelector(".item video")?.dataset.src;
 
 if(videos.length>1&&videos[0].src===oldFirst){
@@ -535,22 +637,26 @@ videos.unshift(first);
 replaceFeed(videos);
 showRefresh("Video berhasil diperbarui");
 
-setTimeout(()=>{
-hideRefresh();
-},1200);
+setTimeout(hideRefresh,1200);
 
 }catch(error){
 console.error("Lumio Refresh:",error);
 showRefresh("Gagal memuat. Coba lagi.");
-setTimeout(()=>{
-hideRefresh();
-},1800);
+setTimeout(hideRefresh,1800);
 }
 
 refreshing=false;
 }
 
+// Sesuaikan tinggi layar saat ukuran berubah
+window.addEventListener("resize",setPageHeight);
+window.addEventListener("orientationchange",()=>{
+setTimeout(setPageHeight,250);
+});
+
 // Muat pertama kali
+setPageHeight();
+
 fetchVideos()
 .then(videos=>{
 replaceFeed(videos);
